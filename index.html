@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AP Land Records Hub — All-in-One</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="bg-emerald-800 text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight" id="hdrTitle">AP Land Records Hub</h1>
+        <p class="text-xs text-emerald-100" id="hdrSub">Adangal • 1B • Correlation • WL1 vs WL2 • LP Maps • Tools</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLang()" id="langBtn" class="text-xs bg-white text-emerald-800 font-bold px-3 py-1.5 rounded-full hover:bg-emerald-50">
+          తెలుగు
+        </button>
+        <span class="text-xs bg-emerald-900/80 px-3 py-1.5 rounded-full">
+          API: <b class="text-yellow-300">127.0.0.1:8000</b>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Common Location Selector -->
+    <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1" data-en="District" data-te="జిల్లా">District</label>
+          <input id="district" type="text" value="Guntur" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1" data-en="Mandal" data-te="మండలం">Mandal</label>
+          <input id="mandal" type="text" value="Prathipadu" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1" data-en="Village Name" data-te="గ్రామం పేరు">Village Name</label>
+          <input id="villageName" type="text" value="Prathipadu" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1" data-en="Village / GIS Code" data-te="గ్రామ / GIS కోడ్">Village / GIS Code</label>
+          <div class="flex gap-2">
+            <input id="villageCode" type="text" value="0736002" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <button onclick="checkStatus()" class="bg-slate-800 text-white px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-700 shrink-0" data-en="Check" data-te="చెక్">Check</button>
+          </div>
+        </div>
+      </div>
+      <div id="villageStatusBox" class="mt-3 text-sm hidden p-3 rounded-lg"></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+      <button onclick="showTab('reconcile')" class="tab-btn bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium" data-tab="reconcile">WL1 vs WL2 (LP Search)</button>
+      <button onclick="showTab('corr')" class="tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100" data-tab="corr">Survey → LPMs</button>
+      <button onclick="showTab('oneb')" class="tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100" data-tab="oneb">1B Generator</button>
+      <button onclick="showTab('map')" class="tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100" data-tab="map">Bhunaksha LP Map</button>
+      <button onclick="showTab('upload')" class="tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100" data-tab="upload">Upload Excel</button>
+      <button onclick="showTab('converter')" class="tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100" data-tab="converter">Area Converter</button>
+      <button onclick="showTab('watchlist')" class="tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100" data-tab="watchlist">★ Watchlist</button>
+    </nav>
+
+    <!-- TAB 1: WL1 vs WL2 Reconciliation -->
+    <section id="tab-reconcile" class="tab-panel bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold text-slate-800" data-en="LP Search — Webland 1 vs Webland 2 Difference" data-te="LP సెర్చ్ — వెబ్‌ల్యాండ్ 1 vs వెబ్‌ల్యాండ్ 2 తేడా">LP Search — Webland 1 vs Webland 2 Difference</h2>
+        <span class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">Option 1: Cache + On-Demand Refresh</span>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="recLpmNo" type="text" placeholder="Enter LPM Number (e.g. 45)" class="border rounded-lg px-3 py-2 text-sm flex-1 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <button onclick="reconcileLpm()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Compare</button>
+        <button onclick="saveToWatchlist()" class="bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-amber-600">★ Save</button>
+      </div>
+      <div id="recResult" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 2: Correlation Search -->
+    <section id="tab-corr" class="tab-panel hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-slate-800" data-en="Correlation Search (Old Survey No. → All LPMs)" data-te="కోరిలేషన్ సెర్చ్ (పాత సర్వే నం. → అన్ని LPMs)">Correlation Search (Old Survey No. → All LPMs)</h2>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="corrSurveyNo" type="text" placeholder="Enter Old Survey No. (e.g. 102)" class="border rounded-lg px-3 py-2 text-sm flex-1 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <button onclick="searchCorrelation()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Search LPMs</button>
+      </div>
+      <div id="corrResult"></div>
+    </section>
+
+    <!-- TAB 3: Instant 1B Generator -->
+    <section id="tab-oneb" class="tab-panel hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-slate-800" data-en="Instant 1B Report (Generated from Adangal)" data-te="ఇన్‌స్టంట్ 1B రిపోర్ట్ (అడంగల్ నుండి)">Instant 1B Report (Generated from Adangal)</h2>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="onebKhata" type="text" placeholder="Enter Khata No. (e.g. 124)" class="border rounded-lg px-3 py-2 text-sm flex-1 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <select id="onebSource" class="border rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="wl1">Webland 1 (Survey Base)</option>
+          <option value="wl2">Webland 2 (LPM Base)</option>
+        </select>
+        <button onclick="fetch1B()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Get 1B</button>
+      </div>
+      <div id="onebResult"></div>
+    </section>
+
+    <!-- TAB 4: Bhunaksha LP Map Viewer -->
+    <section id="tab-map" class="tab-panel hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-slate-800" data-en="Bhunaksha LP Map PDF Viewer" data-te="భూనక్ష LP మ్యాప్ PDF వ్యూయర్">Bhunaksha LP Map PDF Viewer</h2>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="mapGisCode" type="text" value="0736002" placeholder="GIS Code" class="border rounded-lg px-3 py-2 text-sm flex-1 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <input id="mapPlotNo" type="text" value="1" placeholder="Plot / LPM No." class="border rounded-lg px-3 py-2 text-sm sm:w-40 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <button onclick="openLpMap()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Open PDF</button>
+      </div>
+      <div id="mapResult" class="text-sm text-slate-600"></div>
+    </section>
+
+    <!-- TAB 5: Crowd-Sourced Excel Upload -->
+    <section id="tab-upload" class="tab-panel hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-slate-800" data-en="Upload Village Data (Excel / CSV)" data-te="గ్రామ డేటా అప్‌లోడ్ (Excel / CSV)">Upload Village Data (Excel / CSV)</h2>
+      <p class="text-xs text-slate-500">
+        Required WL1 columns: <code class="bg-slate-100 px-1.5 py-0.5 rounded">old_survey_no, khata_no, pattadar_name, old_extent</code> (optional: <code class="bg-slate-100 px-1.5 py-0.5 rounded">father_name</code>). Okkasari upload chesthe next time nunchi DB nunchi instant ga vasthundhi!
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <input id="wl1File" type="file" accept=".xlsx,.xls,.csv" class="text-sm border rounded-lg p-2 bg-slate-50 w-full sm:w-auto" />
+        <button onclick="uploadWL1()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Upload & Save to DB</button>
+      </div>
+      <div id="uploadResult" class="text-sm"></div>
+    </section>
+
+    <!-- TAB 6: Land Area Converter -->
+    <section id="tab-converter" class="tab-panel hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-slate-800" data-en="Land Area Converter (AP Units)" data-te="భూమి కొలతల కన్వర్టర్">Land Area Converter (AP Units)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Enter Value</label>
+          <input id="areaVal" type="number" step="0.001" value="1" oninput="convertArea()" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">From Unit</label>
+          <select id="areaUnit" onchange="convertArea()" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="acres">Acres</option>
+            <option value="cents">Cents</option>
+            <option value="guntas">Guntas</option>
+            <option value="sqyds">Square Yards (Gajalu)</option>
+            <option value="sqft">Square Feet</option>
+            <option value="hectares">Hectares</option>
+          </select>
+        </div>
+      </div>
+      <div id="areaGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2"></div>
+    </section>
+
+    <!-- TAB 7: Watchlist / Favorites -->
+    <section id="tab-watchlist" class="tab-panel hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-base font-bold text-slate-800" data-en="Saved Lands (Watchlist)" data-te="సేవ్ చేసిన భూములు (వాచ్‌లిస్ట్)">Saved Lands (Watchlist)</h2>
+      <p class="text-xs text-slate-500">Ee list mee browser local storage lo save avuthundhi — offline lo kuda quick ga open cheyocchu.</p>
+      <div id="watchlistBox" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    Reference & internal analysis portal only. Legal/registration panulaku official Meebhoomi / MeeSeva certified copies matrame vaadandi.
+  </footer>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    let currentLang = "en";
+
+    function toggleLang() {
+      currentLang = currentLang === "en" ? "te" : "en";
+      document.getElementById("langBtn").textContent = currentLang === "en" ? "తెలుగు" : "English";
+      document.querySelectorAll("[data-en]").forEach(el => {
+        el.textContent = el.getAttribute(`data-${currentLang}`);
+      });
+    }
+
+    function showTab(tabId) {
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`tab-${tabId}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.className = btn.dataset.tab === tabId
+          ? "tab-btn bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium"
+          : "tab-btn bg-white border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100";
+      });
+      if (tabId === "converter") convertArea();
+      if (tabId === "watchlist") renderWatchlist();
+    }
+
+    function getVillageCode() {
+      return document.getElementById("villageCode").value.trim();
+    }
+
+    async function checkStatus() {
+      const code = getVillageCode();
+      const box = document.getElementById("villageStatusBox");
+      box.classList.remove("hidden");
+      try {
+        const res = await fetch(`${API_BASE}/api/village/status/${code}`);
+        const data = await res.json();
+        if (!data.exists) {
+          box.className = "mt-3 text-sm p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800";
+          box.innerHTML = `⚠️ ${data.message} <button onclick="showTab('upload')" class="underline font-semibold ml-2">Upload Now</button>`;
+        } else {
+          const d = data.data;
+          box.className = "mt-3 text-sm p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800";
+          box.innerHTML = `✅ <b>${d.village_name} (${d.village_code})</b> ready! Records: <b>${d.wl1_record_count}</b> | Extent: <b>${d.wl1_total_extent} Ac.</b> | Updated: <b>${d.wl1_updated_at?.split("T")[0] || "-"}</b>`;
+        }
+      } catch (e) {
+        box.className = "mt-3 text-sm p-3 rounded-lg bg-red-50 border border-red-200 text-red-700";
+        box.textContent = "Backend connect avvaledhu. Terminal lo 'uvicorn main:app --reload' run chesthunnara check cheyandi.";
+      }
+    }
+
+    async function reconcileLpm() {
+      const vCode = getVillageCode();
+      const lpm = document.getElementById("recLpmNo").value.trim();
+      const out = document.getElementById("recResult");
+      if (!vCode || !lpm) return alert("Village Code mariyu LPM No. enter cheyandi.");
+
+      out.innerHTML = `<p class="text-sm text-slate-500">Searching...</p>`;
+      const res = await fetch(`${API_BASE}/api/reconcile/by-lpm?village_code=${encodeURIComponent(vCode)}&lpm_no=${encodeURIComponent(lpm)}`);
+      const data = await res.json();
+      const s = data.summary;
+
+      const diffColor = s.difference_value > 0 ? "text-emerald-700 bg-emerald-50" : (s.difference_value < 0 ? "text-red-700 bg-red-50" : "text-slate-700 bg-slate-100");
+      const shareText = encodeURIComponent(`AP Land Summary (${document.getElementById("villageName").value})\nLPM: ${lpm}\nOld Extent (WL1): ${s.total_old_extent_wl1.toFixed(3)} Ac.\nNew Extent (WL2): ${s.total_new_extent_wl2.toFixed(3)} Ac.\nDiff: ${s.difference_display} Ac. (${s.status})\n(Reference Only)`);
+
+      const wl1Rows = data.webland1_correlated_entries.map(r => `
+        <tr class="border-t">
+          <td class="p-2 font-medium">${r.old_survey_no}</td>
+          <td class="p-2">${r.khata_no}</td>
+          <td class="p-2">${r.pattadar_name}</td>
+          <td class="p-2 text-right">${Number(r.old_extent).toFixed(3)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" class="p-3 text-center text-slate-400">Correlated WL1 entries levu</td></tr>`;
+
+      out.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-lg bg-slate-50 border">
+            <div class="text-xs text-slate-500">Total Old Extent (WL1)</div>
+            <div class="text-lg font-bold">${s.total_old_extent_wl1.toFixed(3)} Ac.</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border">
+            <div class="text-xs text-slate-500">Total New Extent (WL2)</div>
+            <div class="text-lg font-bold">${s.total_new_extent_wl2.toFixed(3)} Ac.</div>
+          </div>
+          <div class="p-3 rounded-lg border ${diffColor}">
+            <div class="text-xs">Difference (${s.status})</div>
+            <div class="text-lg font-bold">${s.difference_display} Ac.</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a href="${API_BASE}/api/lp-map/${vCode}/${lpm}" target="_blank" class="text-xs bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-emerald-800">Open LP Map PDF</a>
+          <a href="https://wa.me/?text=${shareText}" target="_blank" class="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-green-700">Share on WhatsApp</a>
+        </div>
+        <div class="overflow-x-auto border rounded-lg">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-2 text-left">Old Survey No.</th>
+                <th class="p-2 text-left">Khata No.</th>
+                <th class="p-2 text-left">Pattadar Name</th>
+                <th class="p-2 text-right">Old Extent (Ac.)</th>
+              </tr>
+            </thead>
+            <tbody>${wl1Rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function searchCorrelation() {
+      const vCode = getVillageCode();
+      const sy = document.getElementById("corrSurveyNo").value.trim();
+      const out = document.getElementById("corrResult");
+      if (!vCode || !sy) return alert("Village Code mariyu Old Survey No. enter cheyandi.");
+
+      const res = await fetch(`${API_BASE}/api/correlation/by-survey?village_code=${encodeURIComponent(vCode)}&old_survey_no=${encodeURIComponent(sy)}`);
+      const data = await res.json();
+
+      if (!data.correlated_lpms.length) {
+        out.innerHTML = `<p class="text-sm text-slate-500">Correlated LPMs dorakaledhu.</p>`;
+        return;
+      }
+
+      const rows = data.correlated_lpms.map(r => `
+        <tr class="border-t">
+          <td class="p-2 font-medium">${r.old_survey_no}</td>
+          <td class="p-2 font-bold text-emerald-700">${r.lpm_no}</td>
+          <td class="p-2">${r.pattadar_name || "-"}</td>
+          <td class="p-2 text-right">${r.new_extent ?? "-"}</td>
+          <td class="p-2 text-right">
+            <a href="${API_BASE}/api/lp-map/${vCode}/${r.lpm_no}" target="_blank" class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-semibold hover:bg-emerald-200">LP Map</a>
+          </td>
+        </tr>
+      `).join("");
+
+      out.innerHTML = `
+        <div class="overflow-x-auto border rounded-lg">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-2 text-left">Old Survey No.</th>
+                <th class="p-2 text-left">LPM No.</th>
+                <th class="p-2 text-left">Pattadar</th>
+                <th class="p-2 text-right">New Extent</th>
+                <th class="p-2 text-right">Map</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function fetch1B() {
+      const vCode = getVillageCode();
+      const khata = document.getElementById("onebKhata").value.trim();
+      const src = document.getElementById("onebSource").value;
+      const out = document.getElementById("onebResult");
+      if (!vCode || !khata) return alert("Village Code mariyu Khata No. enter cheyandi.");
+
+      const res = await fetch(`${API_BASE}/api/1b/${encodeURIComponent(vCode)}/${encodeURIComponent(khata)}?source=${src}`);
+      const data = await res.json();
+
+      if (!data.entries.length) {
+        out.innerHTML = `<p class="text-sm text-slate-500">Ee Khata No. ki records levu.</p>`;
+        return;
+      }
+
+      const rows = data.entries.map(e => `
+        <tr class="border-t">
+          <td class="p-2 font-medium">${e.parcel_no}</td>
+          <td class="p-2">${e.pattadar_name}</td>
+          <td class="p-2">${e.father_name || "-"}</td>
+          <td class="p-2 text-right">${Number(e.extent).toFixed(3)}</td>
+        </tr>
+      `).join("");
+
+      out.innerHTML = `
+        <div class="text-sm mb-2 font-semibold text-slate-700">
+          Khata No: ${data.khata_no} | Total Parcels: ${data.total_parcels} | Total Extent: <span class="text-emerald-700">${data.total_extent.toFixed(3)} Ac.</span>
+        </div>
+        <div class="overflow-x-auto border rounded-lg">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-2 text-left">${src === "wl1" ? "Survey No." : "LPM No."}</th>
+                <th class="p-2 text-left">Pattadar Name</th>
+                <th class="p-2 text-left">Father Name</th>
+                <th class="p-2 text-right">Extent (Ac.)</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openLpMap() {
+      const gis = document.getElementById("mapGisCode").value.trim();
+      const plot = document.getElementById("mapPlotNo").value.trim();
+      const url = `${API_BASE}/api/lp-map/${encodeURIComponent(gis)}/${encodeURIComponent(plot)}`;
+      window.open(url, "_blank");
+      document.getElementById("mapResult").innerHTML = `PDF kotha tab lo open avuthundhi: <a href="${url}" target="_blank" class="text-emerald-700 underline">${url}</a>`;
+    }
+
+    async function uploadWL1() {
+      const fileInput = document.getElementById("wl1File");
+      const out = document.getElementById("uploadResult");
+      if (!fileInput.files.length) return alert("Excel / CSV file select cheyandi.");
+
+      const formData = new FormData();
+      formData.append("village_code", getVillageCode());
+      formData.append("district", document.getElementById("district").value.trim());
+      formData.append("mandal", document.getElementById("mandal").value.trim());
+      formData.append("village_name", document.getElementById("villageName").value.trim());
+      formData.append("giscode", getVillageCode());
+      formData.append("file", fileInput.files[0]);
+
+      out.innerHTML = `<span class="text-slate-500">Uploading & saving...</span>`;
+      try {
+        const res = await fetch(`${API_BASE}/api/upload/webland1`, { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<span class="text-red-600">Error: ${data.detail}</span>`;
+          return;
+        }
+        out.innerHTML = `<span class="text-emerald-700 font-semibold">✅ Saved ${data.records_saved} records (Total: ${data.total_extent} Ac.)!</span>`;
+        checkStatus();
+      } catch (e) {
+        out.innerHTML = `<span class="text-red-600">Upload failed: ${e.message}</span>`;
+      }
+    }
+
+    // Area Converter (Acres base)
+    function convertArea() {
+      const val = parseFloat(document.getElementById("areaVal").value) || 0;
+      const unit = document.getElementById("areaUnit").value;
+      const toAcres = {
+        acres: 1,
+        cents: 0.01,
+        guntas: 0.025,
+        sqyds: 1 / 4840,
+        sqft: 1 / 43560,
+        hectares: 2.47105
+      };
+      const acres = val * toAcres[unit];
+      const results = [
+        ["Acres", acres.toFixed(4)],
+        ["Cents", (acres * 100).toFixed(2)],
+        ["Guntas", (acres * 40).toFixed(2)],
+        ["Square Yards (Gajalu)", (acres * 4840).toFixed(2)],
+        ["Square Feet", (acres * 43560).toFixed(2)],
+        ["Hectares", (acres / 2.47105).toFixed(4)]
+      ];
+      document.getElementById("areaGrid").innerHTML = results.map(([label, num]) => `
+        <div class="p-3 bg-slate-50 border rounded-lg">
+          <div class="text-xs text-slate-500">${label}</div>
+          <div class="text-base font-bold text-slate-800">${num}</div>
+        </div>
+      `).join("");
+    }
+
+    // Watchlist (LocalStorage)
+    function saveToWatchlist() {
+      const vCode = getVillageCode();
+      const vName = document.getElementById("villageName").value.trim();
+      const lpm = document.getElementById("recLpmNo").value.trim();
+      if (!lpm) return alert("Mundhu LPM No. enter cheyandi.");
+
+      const list = JSON.parse(localStorage.getItem("ap_land_watchlist") || "[]");
+      if (!list.some(item => item.vCode === vCode && item.lpm === lpm)) {
+        list.unshift({ vCode, vName, lpm, date: new Date().toLocaleDateString() });
+        localStorage.setItem("ap_land_watchlist", JSON.stringify(list));
+        alert(`LPM ${lpm} (${vName}) Watchlist lo save ayyindhi!`);
+      } else {
+        alert("Already Watchlist lo undhi.");
+      }
+    }
+
+    function renderWatchlist() {
+      const box = document.getElementById("watchlistBox");
+      const list = JSON.parse(localStorage.getItem("ap_land_watchlist") || "[]");
+      if (!list.length) {
+        box.innerHTML = `<p class="text-sm text-slate-400">Inka em save cheyaledhu. WL1 vs WL2 tab lo '★ Save' button nokkandi.</p>`;
+        return;
+      }
+      box.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center justify-between p-3 bg-slate-50 border rounded-lg">
+          <div>
+            <b class="text-emerald-800">LPM ${item.lpm}</b> — ${item.vName} (${item.vCode})
+            <div class="text-xs text-slate-400">Saved: ${item.date}</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openFromWatch('${item.vCode}','${item.vName}','${item.lpm}')" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Open</button>
+            <button onclick="removeWatch(${idx})" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openFromWatch(vCode, vName, lpm) {
+      document.getElementById("villageCode").value = vCode;
+      document.getElementById("villageName").value = vName;
+      document.getElementById("recLpmNo").value = lpm;
+      showTab("reconcile");
+      reconcileLpm();
+    }
+
+    function removeWatch(idx) {
+      const list = JSON.parse(localStorage.getItem("ap_land_watchlist") || "[]");
+      list.splice(idx, 1);
+      localStorage.setItem("ap_land_watchlist", JSON.stringify(list));
+      renderWatchlist();
+    }
+
+    // Init converter once on load
+    convertArea();
+  </script>
+</body>
+</html>
