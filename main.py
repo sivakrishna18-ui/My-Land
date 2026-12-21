@@ -108,6 +108,14 @@ def format_diff(diff: float) -> str:
 
 
 # ---------------------------------------------------------
+# 0. ROOT HEALTH CHECK
+# ---------------------------------------------------------
+@app.get("/")
+def root():
+    return {"status": "ok", "service": "AP Land Records Hub API"}
+
+
+# ---------------------------------------------------------
 # 1. CHECK VILLAGE STATUS (Data DB lo undha ledha?)
 # ---------------------------------------------------------
 @app.get("/api/village/status/{village_code}")
@@ -129,7 +137,6 @@ def check_village_status(village_code: str):
 
 # ---------------------------------------------------------
 # 2. CROWD-SOURCED UPLOAD: WEBLAND 1 EXCEL/CSV
-# Expected columns (case-insensitive): old_survey_no, khata_no, pattadar_name, father_name, old_extent
 # ---------------------------------------------------------
 @app.post("/api/upload/webland1")
 async def upload_webland1(
@@ -142,7 +149,7 @@ async def upload_webland1(
 ):
     contents = await file.read()
     try:
-        if file.filename.endswith(".csv"):
+        if file.filename and file.filename.lower().endswith(".csv"):
             df = pd.read_csv(io.BytesIO(contents))
         else:
             df = pd.read_excel(io.BytesIO(contents))
@@ -161,13 +168,15 @@ async def upload_webland1(
     df["old_survey_no"] = df["old_survey_no"].astype(str).str.strip()
     df["khata_no"] = df["khata_no"].astype(str).str.strip()
     df["pattadar_name"] = df["pattadar_name"].astype(str).str.strip()
-    df["father_name"] = df.get("father_name", "").astype(str).str.strip()
+    if "father_name" in df.columns:
+        df["father_name"] = df["father_name"].fillna("").astype(str).str.strip()
+    else:
+        df["father_name"] = ""
     df["old_extent"] = pd.to_numeric(df["old_extent"], errors="coerce").fillna(0.0).round(3)
 
     conn = get_db()
     cur = conn.cursor()
 
-    # Upsert records
     records = [
         (
             village_code,
@@ -215,7 +224,10 @@ async def upload_webland1(
 # 3. INSTANT 1B GENERATOR (From Adangal via Khata No.)
 # ---------------------------------------------------------
 @app.get("/api/1b/{village_code}/{khata_no}")
-ddef generate_1b(village_code: str, khata_no: str, source: str = Query("wl1")):
+def generate_1b(village_code: str, khata_no: str, source: str = Query("wl1")):
+    if source not in ("wl1", "wl2"):
+        raise HTTPException(status_code=400, detail="source must be 'wl1' or 'wl2'")
+
     conn = get_db()
     if source == "wl1":
         rows = conn.execute("""
@@ -275,14 +287,12 @@ def get_lpms_by_survey(village_code: str, old_survey_no: str):
 def reconcile_lpm(village_code: str, lpm_no: str):
     conn = get_db()
 
-    # Webland 2 entry (New Extent)
     wl2_rows = conn.execute("""
         SELECT lpm_no, khata_no, pattadar_name, new_extent
         FROM webland2_adangal
         WHERE village_code = ? AND lpm_no = ?
     """, (village_code, lpm_no)).fetchall()
 
-    # Correlated Webland 1 entries (Old Extent)
     wl1_rows = conn.execute("""
         SELECT DISTINCT w1.old_survey_no, w1.khata_no, w1.pattadar_name, w1.old_extent
         FROM lpm_survey_correlation c
