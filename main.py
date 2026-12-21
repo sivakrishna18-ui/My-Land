@@ -215,7 +215,7 @@ async def upload_webland1(
 # 3. INSTANT 1B GENERATOR (From Adangal via Khata No.)
 # ---------------------------------------------------------
 @app.get("/api/1b/{village_code}/{khata_no}")
-def generate_1b(village_code: str, khata_no: str, source: str = Query("wl1", enum=["wl1", "wl2"])):
+ddef generate_1b(village_code: str, khata_no: str, source: str = Query("wl1")):
     conn = get_db()
     if source == "wl1":
         rows = conn.execute("""
